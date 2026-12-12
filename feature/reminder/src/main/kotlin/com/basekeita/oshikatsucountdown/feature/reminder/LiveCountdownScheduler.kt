@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.util.Log
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
@@ -125,6 +126,8 @@ class LiveCountdownScheduler @Inject internal constructor(
             .setSubText(slots.subText)
             .setContentText(context.getString(R.string.countdown_body, content.heading, content.startText))
             .setColor(content.color.color.toArgb())
+            // Android 17（API 37）の通知は、既定で小アイコンの代わりにアプリのアイコンを出し、推し色が見えなくなるので、小アイコンを出すよう求める
+            .addExtras(Bundle().apply { putBoolean(NotificationCompat.EXTRA_PREFER_SMALL_ICON, true) })
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
