@@ -316,6 +316,8 @@ feature/reminder/src/main/kotlin/com/basekeita/oshikatsucountdown/feature/remind
 - 当日のカウントダウン（`LiveCountdownScheduler`）
   - 時間帯に入っている予定は、出し続ける通知（`setOngoing`）で出す。開演までの残りは通知の時計（`setUsesChronometer`・`setChronometerCountDown`）で端末が数える。
     時計は見出しの行の末尾に出て、そのすぐ前がサブテキストなので、残りの見出し（`開演まで`）はサブテキストに入れ、推しの名前と開始の時刻は本文に出す（`slotsAt`）
+  - 推し色は `setColor` で付ける。Android 17（API 37）の通知は、既定で小アイコンの代わりにランチャーのアプリのアイコンを出すので、
+    `NotificationCompat.EXTRA_PREFER_SMALL_ICON` を true にした extras を付けて、小アイコンを出すよう求める
   - 出し始める時刻・開演・開演の 1 時間後に正確なアラームを入れ（`countdownAlarmsOf`）、アラームで置き直す。開演を過ぎたら中身を「今日は当日！」に変え、1 時間後に消す（`setTimeoutAfter` も付ける）
   - 知らせる（`setSilent` を外す）のは、前の記録に出し始める時刻のアラームがあり、まだ出していないものだけ（`countdownsToAlert`）。どのきっかけの置き直しが先に通っても 1 回だけ鳴る
     （アラームでプロセスが起きると、`ReminderSync` の最初の値の置き直しと Receiver の置き直しが同じ `Mutex` を取り合うため、呼ばれた経路では決めない）。`setOnlyAlertOnce` で出し直しでは鳴らさない
