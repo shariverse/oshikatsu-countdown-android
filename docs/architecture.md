@@ -97,7 +97,7 @@ feature/*        ←  app
 | plugin | 中身 | 使うモジュール |
 |---|---|---|
 | `oshikatsu.common` | Kotlin のモジュールなら種類を問わず共通の設定（JVM 17、ktlint、JUnit） | domain、data:definition（JVM）が直接使う。他は library / application を通して受け取る |
-| `oshikatsu.application` | common + `com.android.application`、SDK、applicationId、versionCode、Compose | app |
+| `oshikatsu.application` | common + `com.android.application`、SDK、applicationId、versionCode・versionName、release の署名、Compose | app |
 | `oshikatsu.library` | common + `com.android.library`、SDK、テストランナー | ui, data:impl, local, navigation |
 | `oshikatsu.hilt` | Hilt プラグイン、KSP、`hilt-android`、`hilt-compiler` | app, data:impl, local |
 | `oshikatsu.feature` | library + hilt + Compose と、どの feature も持つ依存 | feature × 6 |
@@ -292,3 +292,32 @@ feature/widget/src/main/kotlin/com/basekeita/oshikatsucountdown/feature/widget/
   `OkioStorage(FileSystem.SYSTEM, PreferencesSerializer)` を `create(storage = ...)` に渡す
 - 推し色のコントラスト（白い文字・ライトとダークの地）は `ui` の `OshiColorContrastTest` で確かめる
 - ウィジェットは、予定の並びからの変換（`WidgetMappingTest`）と予定を選ぶ画面の ViewModel を JVM で確かめる。Glance の描画はテストしない
+
+---
+
+## CI（GitHub Actions）
+
+| ワークフロー | 動くとき | すること |
+|---|---|---|
+| Build（`build.yml`） | すべてのブランチへの push、Fork からの PR | `assembleDebug`・`ktlintCheck`・`lintDebug` と、並列で `test` |
+| Upload（`upload.yml`） | `develop`・`release/**` への push、手動実行 | 署名した AAB（`bundleRelease`）を作って成果物に保存し、Google Play の内部テストに上げる |
+
+どちらもドキュメントだけの変更（`docs/**`・`*.md`）では動かない。
+
+### Upload
+
+- versionCode は実行番号（`github.run_number`）を環境変数 `OSHIKATSU_VERSION_CODE` で渡す。渡さない手元のビルドは 1。versionName は `ApplicationConventionPlugin` に書き、上げるときに手で変える
+- release の署名はアップロード鍵で行う。鍵とパスワードは環境変数（`OSHIKATSU_UPLOAD_KEYSTORE_PATH` など）で渡す。
+  渡さないと release は署名しない。鍵のファイルを渡して残りが欠けていたら、署名しない AAB を作らずにビルドを止める
+- Play へのアップロードは `r0adkll/upload-google-play`。内部テストのトラック名は API では `qa`
+- R8 の mapping は AGP が AAB に入れ（`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`）、Play がそこから取り出すので、別には上げない
+- Play Developer API はアプリに AAB が 1 つも無いと使えないため、最初の 1 回は Play Console から手で上げる。
+  それまではリポジトリ変数 `ENABLE_DELIVERY=false` にして、Play に上げる段だけを飛ばし、成果物の AAB を手で上げる。
+  iOS 版はこの変数でジョブごと飛ばすが、手で上げる AAB も実行番号の versionCode で作り、後の自動のアップロードと番号を重ねないため、こちらは AAB の作成と保存までは行う
+- Re-run は同じ versionCode になる。Play に届いてから失敗したときは Re-run せず、手動実行で新しい番号にする
+
+| Secrets | 中身 |
+|---|---|
+| `UPLOAD_KEYSTORE_BASE64` | アップロード鍵の keystore を base64 にしたもの |
+| `UPLOAD_KEYSTORE_PASSWORD` / `UPLOAD_KEY_ALIAS` / `UPLOAD_KEY_PASSWORD` | keystore のパスワード、鍵の別名、鍵のパスワード |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Play Console の「ユーザーと権限」で権限を付けたサービスアカウントの鍵（JSON） |
