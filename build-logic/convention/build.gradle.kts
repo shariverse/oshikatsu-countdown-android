@@ -4,7 +4,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "com.basekeita.oshikatsucountdown.buildlogic"
+group = "jp.shilokuma.oshicon.buildlogic"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17

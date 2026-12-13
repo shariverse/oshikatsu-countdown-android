@@ -3,5 +3,5 @@ plugins {
 }
 
 android {
-    namespace = "com.basekeita.oshikatsucountdown.feature.home"
+    namespace = "jp.shilokuma.oshicon.feature.home"
 }

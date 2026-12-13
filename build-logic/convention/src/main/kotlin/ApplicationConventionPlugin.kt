@@ -1,8 +1,8 @@
 import com.android.build.api.dsl.ApplicationExtension
-import com.basekeita.oshikatsucountdown.buildlogic.OshikatsuBuildConfig
-import com.basekeita.oshikatsucountdown.buildlogic.configureAndroid
-import com.basekeita.oshikatsucountdown.buildlogic.libs
-import com.basekeita.oshikatsucountdown.buildlogic.pluginId
+import jp.shilokuma.oshicon.buildlogic.OshikatsuBuildConfig
+import jp.shilokuma.oshicon.buildlogic.configureAndroid
+import jp.shilokuma.oshicon.buildlogic.libs
+import jp.shilokuma.oshicon.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -18,7 +18,7 @@ class ApplicationConventionPlugin : Plugin<Project> {
             extensions.configure<ApplicationExtension> {
                 configureAndroid(this)
                 defaultConfig {
-                    applicationId = "com.basekeita.oshikatsucountdown"
+                    applicationId = "jp.shilokuma.oshicon"
                     targetSdk = OshikatsuBuildConfig.TARGET_SDK
                     versionCode = 1
                     versionName = "1.0"
