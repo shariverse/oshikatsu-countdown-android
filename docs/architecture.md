@@ -399,18 +399,20 @@ feature/widget/src/main/kotlin/com/basekeita/oshikatsucountdown/feature/widget/
 
 ### Upload
 
-- versionCode は実行番号（`github.run_number`）を環境変数 `OSHIKATSU_VERSION_CODE` で渡す。渡さない手元のビルドは 1。versionName は `ApplicationConventionPlugin` に書き、上げるときに手で変える
+- versionCode は実行番号 + 1 を環境変数 `OSHIKATSU_VERSION_CODE` で渡す。渡さない手元のビルドは 1。
+  最初の 1 回を手で上げた AAB が 1 なので、自動のアップロードは 2 から始める。versionName は `ApplicationConventionPlugin` に書き、上げるときに手で変える
+- 作った AAB は、控えとして成果物に保存する（リポジトリの設定で 90 日残る）
 - release の署名はアップロード鍵で行う。鍵とパスワードは環境変数（`OSHIKATSU_UPLOAD_KEYSTORE_PATH` など）で渡す。
   渡さないと release は署名しない。鍵のファイルを渡して残りが欠けていたら、署名しない AAB を作らずにビルドを止める
 - Play へのアップロードは `r0adkll/upload-google-play`。内部テストのトラック名は API では `qa`
 - R8 の mapping は AGP が AAB に入れ（`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`）、Play がそこから取り出すので、別には上げない
-- Play Developer API はアプリに AAB が 1 つも無いと使えないため、最初の 1 回は Play Console から手で上げる。
-  それまではリポジトリ変数 `ENABLE_DELIVERY=false` にして、Play に上げる段だけを飛ばし、成果物の AAB を手で上げる。
-  iOS 版はこの変数でジョブごと飛ばすが、手で上げる AAB も実行番号の versionCode で作り、後の自動のアップロードと番号を重ねないため、こちらは AAB の作成と保存までは行う
+- Play Developer API はアプリに AAB が 1 つも無いと使えないため、最初の 1 回は、手元でビルドしてアップロード鍵で署名した AAB を Play Console から手で上げる。
+  それまではリポジトリ変数 `ENABLE_DELIVERY=false` にして、Play に上げる段だけを飛ばす。
+  iOS 版はこの変数でジョブごと飛ばし、署名は手動実行の Archive で確かめる。こちらには Archive にあたるものが無いので、`false` の間も署名した AAB の作成と保存までは行う
 - Re-run は同じ versionCode になる。Play に届いてから失敗したときは Re-run せず、手動実行で新しい番号にする
 
 | Secrets | 中身 |
 |---|---|
 | `UPLOAD_KEYSTORE_BASE64` | アップロード鍵の keystore を base64 にしたもの |
 | `UPLOAD_KEYSTORE_PASSWORD` / `UPLOAD_KEY_ALIAS` / `UPLOAD_KEY_PASSWORD` | keystore のパスワード、鍵の別名、鍵のパスワード |
-| `PLAY_SERVICE_ACCOUNT_JSON` | Play Console の「ユーザーと権限」で権限を付けたサービスアカウントの鍵（JSON） |
+| `PLAY_SERVICE_ACCOUNT_JSON` | サービスアカウントの鍵（JSON）。Play Console の「ユーザーと権限」で「テストトラックへのアプリのリリース」（英語版のヘルプでは Release apps to testing tracks）の権限を付ける |
