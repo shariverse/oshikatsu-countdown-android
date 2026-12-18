@@ -1,6 +1,6 @@
-import com.basekeita.oshikatsucountdown.buildlogic.libs
-import com.basekeita.oshikatsucountdown.buildlogic.library
-import com.basekeita.oshikatsucountdown.buildlogic.pluginId
+import jp.shilokuma.oshicon.buildlogic.libs
+import jp.shilokuma.oshicon.buildlogic.library
+import jp.shilokuma.oshicon.buildlogic.pluginId
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies

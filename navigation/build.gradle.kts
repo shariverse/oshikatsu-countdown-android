@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.basekeita.oshikatsucountdown.navigation"
+    namespace = "jp.shilokuma.oshicon.navigation"
 }
 
 dependencies {

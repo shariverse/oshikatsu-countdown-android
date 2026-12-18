@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.basekeita.oshikatsucountdown.ui"
+    namespace = "jp.shilokuma.oshicon.ui"
     buildFeatures {
         compose = true
     }

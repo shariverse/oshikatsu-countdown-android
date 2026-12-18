@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew test
 
 # 1 クラスだけ
-./gradlew :domain:test --tests "com.basekeita.oshikatsucountdown.domain.countdown.CalculateCountdownUseCaseTest"
+./gradlew :domain:test --tests "jp.shilokuma.oshicon.domain.countdown.CalculateCountdownUseCaseTest"
 
 # 静的チェック
 ./gradlew ktlintCheck lintDebug
