@@ -20,7 +20,7 @@ class ApplicationConventionPlugin : Plugin<Project> {
                 defaultConfig {
                     applicationId = "jp.shilokuma.oshicon"
                     targetSdk = OshikatsuBuildConfig.TARGET_SDK
-                    versionCode = 1
+                    versionCode = 2
                     versionName = "1.0"
                 }
                 buildFeatures.compose = true
