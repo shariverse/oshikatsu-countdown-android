@@ -396,6 +396,8 @@ feature/widget/src/main/kotlin/jp/shilokuma/oshicon/feature/widget/
 | Upload（`upload.yml`） | `develop` への push、手動実行（`release/**` は版に入れる機能をそろえる途中なので、push では上げない） | 署名した AAB（`bundleRelease`）を作って成果物に保存し、Google Play の内部テストに上げる |
 
 どちらもドキュメントだけの変更（`docs/**`・`*.md`）では動かない。
+Upload は、GitHub Actions のファイル（`.github/**`）だけの変更でも動かない。アプリは変わらず、上げると versionCode を 1 つ使うため。
+ワークフローやスクリプトを直したときは、手動実行で確かめる
 
 ### Upload
 

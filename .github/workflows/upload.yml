@@ -7,10 +7,13 @@ on:
   push:
     branches:
       - develop
-    # ドキュメントだけの変更ではアプリは変わらないので、上げない（build.yml と同じ条件）
+    # ドキュメントと GitHub Actions のファイル（ワークフロー・スクリプト・Dependabot の設定）だけの変更では
+    # アプリは変わらないので、上げない（ドキュメントの条件は build.yml と同じ。build.yml はワークフローの変更でも動かす）。
+    # このワークフローやスクリプトを直したときは、手動実行で確かめる
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
+      - '.github/**'
   workflow_dispatch:
 
 permissions:
