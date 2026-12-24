@@ -1,8 +1,8 @@
 import com.android.build.api.dsl.ApplicationExtension
-import com.basekeita.oshikatsucountdown.buildlogic.OshikatsuBuildConfig
-import com.basekeita.oshikatsucountdown.buildlogic.configureAndroid
-import com.basekeita.oshikatsucountdown.buildlogic.libs
-import com.basekeita.oshikatsucountdown.buildlogic.pluginId
+import jp.shilokuma.oshicon.buildlogic.OshikatsuBuildConfig
+import jp.shilokuma.oshicon.buildlogic.configureAndroid
+import jp.shilokuma.oshicon.buildlogic.libs
+import jp.shilokuma.oshicon.buildlogic.pluginId
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -11,8 +11,9 @@ import org.gradle.kotlin.dsl.configure
 /**
  * アプリ本体（app）の設定。common を内部で適用し、Compose を有効にする。
  *
- * Play に上げるビルド（`.github/workflows/upload.yml`）は、versionCode と release の署名の鍵を環境変数で渡す。
- * 渡さない手元のビルドは versionCode 1 で、release は署名しない。
+ * Play に自動で上げるビルド（`.github/workflows/upload.yml`）は、versionCode と release の署名の鍵を環境変数で渡す。
+ * versionCode は Play にある AAB の一番大きい番号 + 1 をワークフローが決めるので、手で上げた分があっても続きから上がる。
+ * 渡さない手元のビルドは versionCode が [LOCAL_VERSION_CODE] で、release は Android Studio で署名する。
  */
 class ApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -27,9 +28,9 @@ class ApplicationConventionPlugin : Plugin<Project> {
             extensions.configure<ApplicationExtension> {
                 configureAndroid(this)
                 defaultConfig {
-                    applicationId = "com.basekeita.oshikatsucountdown"
+                    applicationId = "jp.shilokuma.oshicon"
                     targetSdk = OshikatsuBuildConfig.TARGET_SDK
-                    versionCode = releaseVersionCode?.let(::parseVersionCode) ?: 1
+                    versionCode = releaseVersionCode?.let(::parseVersionCode) ?: LOCAL_VERSION_CODE
                     versionName = "1.0"
                 }
                 buildFeatures.compose = true
@@ -87,6 +88,8 @@ class ApplicationConventionPlugin : Plugin<Project> {
     }
 
     private companion object {
+        /** 手元のビルドの versionCode。Play Console から手で上げるときは、Play にある一番大きい番号より大きくする */
+        const val LOCAL_VERSION_CODE = 2
         const val VERSION_CODE_ENV = "OSHIKATSU_VERSION_CODE"
         const val KEYSTORE_PATH_ENV = "OSHIKATSU_UPLOAD_KEYSTORE_PATH"
         const val KEYSTORE_PASSWORD_ENV = "OSHIKATSU_UPLOAD_KEYSTORE_PASSWORD"

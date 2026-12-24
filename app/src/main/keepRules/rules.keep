@@ -10,3 +10,8 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# Glance が使う WorkManager 2.7.1 のルールは InputMerger の引数なしのコンストラクターを残さず、
+# R8 の full mode で消されてウィジェットが描けなくなる。WorkManager の新しい版が足したルールと同じものを置く
+# （androidx/androidx 973b8b3「Explicitly keep default constructor in subtypes of InputMerger」）
+-keep class * extends androidx.work.InputMerger { void <init>(); }

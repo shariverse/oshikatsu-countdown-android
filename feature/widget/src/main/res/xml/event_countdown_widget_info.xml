@@ -3,7 +3,7 @@
      targetCell* は Android 12 以降だけが読み、11 では minWidth / minHeight で大きさが決まる -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:configure="com.basekeita.oshikatsucountdown.feature.widget.WidgetConfigureActivity"
+    android:configure="jp.shilokuma.oshicon.feature.widget.WidgetConfigureActivity"
     android:description="@string/widget_countdown_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="110dp"

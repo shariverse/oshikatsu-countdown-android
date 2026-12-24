@@ -36,7 +36,7 @@ sdk.dir=/path/to/Android/Sdk
 
 ```shell
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell monkey -p com.basekeita.oshikatsucountdown -c android.intent.category.LAUNCHER 1
+adb shell monkey -p jp.shilokuma.oshicon -c android.intent.category.LAUNCHER 1
 ```
 
 ## 構成

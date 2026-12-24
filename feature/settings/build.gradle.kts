@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.basekeita.oshikatsucountdown.feature.settings"
+    namespace = "jp.shilokuma.oshicon.feature.settings"
 }
 
 dependencies {

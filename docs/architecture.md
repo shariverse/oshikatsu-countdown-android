@@ -11,7 +11,7 @@
 | UI | Jetpack Compose（Material3） |
 | ツールチェーン | AGP 9.4.1（Kotlin 2.2.10 内蔵）/ Gradle 9.6.0 / JVM 17 |
 | SDK | minSdk 30 / targetSdk 37 / compileSdk 37 |
-| applicationId | `com.basekeita.oshikatsucountdown` |
+| applicationId | `jp.shilokuma.oshicon` |
 | DI | Hilt（画面の引数を受ける ViewModel は assisted injection） |
 | 画面遷移 | Navigation 3 |
 | ローカル保存 | 推し・予定は Room、設定は DataStore（Preferences）、写真はアプリの内部ストレージ |
@@ -198,7 +198,7 @@ Lint の「新しい版がある」の警告はこの制約によるもの。
 ### feature/*
 
 ```
-feature/<name>/src/main/kotlin/com/basekeita/oshikatsucountdown/feature/<name>/
+feature/<name>/src/main/kotlin/jp/shilokuma/oshicon/feature/<name>/
   <Name>Screen.kt              Route（hiltViewModel を持つ唯一の Composable）と UI
   <Name>ViewModel.kt           @HiltViewModel。UiState をこのファイル内に定義
   <Name>Navigation.kt          EntryProviderScope<NavKey>.<name>Entry(onNavigationEvent)
@@ -270,7 +270,7 @@ Android 公式の UI 層のガイド（[UI レイヤ](https://developer.android.
 ### feature/reminder
 
 ```
-feature/reminder/src/main/kotlin/com/basekeita/oshikatsucountdown/feature/reminder/
+feature/reminder/src/main/kotlin/jp/shilokuma/oshicon/feature/reminder/
   ReminderScheduler.kt       予定の通知の計画のとおりに AlarmManager のアラームを置き換える
   LiveCountdownScheduler.kt  当日のカウントダウンを出す・予約する・消す。そのアラームの Receiver
   LiveCountdownAlarms.kt     当日のカウントダウンの入れるアラームと、知らせるかの判断（純粋な関数）
@@ -333,7 +333,7 @@ feature/reminder/src/main/kotlin/com/basekeita/oshikatsucountdown/feature/remind
 ### feature/widget
 
 ```
-feature/widget/src/main/kotlin/com/basekeita/oshikatsucountdown/feature/widget/
+feature/widget/src/main/kotlin/jp/shilokuma/oshicon/feature/widget/
   glance/EventCountdownWidget.kt     カウントダウン（1 件）の GlanceAppWidget と Receiver
   glance/UpcomingEventsWidget.kt     推しカウント（一覧）の GlanceAppWidget と Receiver
   glance/WidgetStyles.kt             ウィジェットの色（配色のトークンからライト / ダーク）と外枠

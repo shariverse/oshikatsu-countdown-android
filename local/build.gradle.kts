@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.basekeita.oshikatsucountdown.local"
+    namespace = "jp.shilokuma.oshicon.local"
 }
 
 // 版を上げたときに前の版の形と比べられるよう、テーブルの形を JSON に書き出す

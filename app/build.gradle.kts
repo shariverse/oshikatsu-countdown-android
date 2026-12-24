@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "com.basekeita.oshikatsucountdown"
+    namespace = "jp.shilokuma.oshicon"
 
     buildFeatures {
         buildConfig = true
@@ -18,7 +18,6 @@ android {
         release {
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
