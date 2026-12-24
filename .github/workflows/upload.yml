@@ -1,12 +1,12 @@
 name: Upload
 
-# develop / release/** への push で、署名した AAB を作って Google Play の内部テストに上げる。
-# 作業ブランチを内部テストで確かめたいときは、手動実行（workflow_dispatch）でそのブランチを選ぶ。
+# develop への push で、署名した AAB を作って Google Play の内部テストに上げる。
+# release/** は、その版に入れる機能をそろえていく途中のブランチなので、push では上げない。
+# release/** や作業ブランチを内部テストで確かめたいときは、手動実行（workflow_dispatch）でそのブランチを選ぶ。
 on:
   push:
     branches:
       - develop
-      - 'release/**'
     # ドキュメントだけの変更ではアプリは変わらないので、上げない（build.yml と同じ条件）
     paths-ignore:
       - '**/*.md'
@@ -16,10 +16,14 @@ on:
 permissions:
   contents: read
 
-# アップロードの途中で取り消すと Play 側の編集が中途半端に残るため、実行中のものは最後まで走らせる
+# アップロードの途中で取り消すと Play 側の編集が中途半端に残るため、実行中のものは最後まで走らせる。
+# versionCode は Play にある一番大きい番号 + 1 で決めるので、ブランチを問わず 1 本ずつ走らせる
+# （続けてマージした develop の 2 回や、develop と手動実行が同時に走ると同じ番号を選び、後に上げたほうが断られる）。
+# 待っている実行は既定では新しい実行に取り消されるので、queue: max で順に待たせる（手動実行が develop の実行に取り消されないように）
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: false
+  queue: max
 
 # 外部のアクションは tag ではなくコミット SHA で固定する（tag は付け替えられる）。
 # 更新は .github/dependabot.yml が SHA とコメントの版をそろえて PR にする
@@ -27,6 +31,8 @@ jobs:
   upload:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      PACKAGE_NAME: jp.shilokuma.oshicon
 
     steps:
       - name: Checkout
@@ -54,13 +60,18 @@ jobs:
           printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
           echo "OSHIKATSU_UPLOAD_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
 
-      # versionCode は実行番号 + 1 にする。最初の 1 回は Play Console から手で上げ、それが versionCode 1 なので、
-      # 自動のアップロードは 2 から始める。実行番号は実行ごとに増えるので、続けてマージした develop の 2 回や、
-      # develop と release/** で同時に走っても重複しない。
-      # Re-run は同じ番号になる。Play に届く前に失敗した実行なら Re-run でよいが、届いてから失敗した
-      # （番号が使われた）ときは Re-run せず、手動実行（workflow_dispatch）で新しい番号にする
+      # versionCode は Play にある AAB の一番大きい番号 + 1 にする。番号は API が返すアプリの今の AAB の一覧
+      # （edits.bundles.list）から読むので、Play Console から手で上げた後でも続きの番号になる。
+      # Re-run でも Play を読み直すので、番号が使われた後でも次の番号になる。
+      # Play に上げない間（ENABLE_DELIVERY=false。アプリに AAB が無く API を使えない）は読まず、手元のビルドと同じ番号で作る
       - name: Decide version code
-        run: echo "OSHIKATSU_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_ENV"
+        if: vars.ENABLE_DELIVERY != 'false'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          version_code="$(.github/scripts/next-play-version-code.sh "$PACKAGE_NAME")"
+          echo "versionCode: $version_code"
+          echo "OSHIKATSU_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
 
       - name: Bundle release
         env:
@@ -69,11 +80,12 @@ jobs:
           OSHIKATSU_UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: ./gradlew :app:bundleRelease
 
-      # 作った AAB（R8 の mapping を含む）の控えとして、成果物に保存する（リポジトリの設定で 90 日残る）
+      # 作った AAB（R8 の mapping を含む）の控えとして、成果物に保存する（リポジトリの設定で 90 日残る）。
+      # 名前には versionCode を付ける。Play に上げない間は番号を決めないので local にする
       - name: Upload AAB to GitHub
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: app-release-${{ env.OSHIKATSU_VERSION_CODE }}
+          name: app-release-${{ env.OSHIKATSU_VERSION_CODE || 'local' }}
           path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
@@ -89,7 +101,7 @@ jobs:
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.basekeita.oshikatsucountdown
+          packageName: ${{ env.PACKAGE_NAME }}
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
           tracks: qa
           status: completed
