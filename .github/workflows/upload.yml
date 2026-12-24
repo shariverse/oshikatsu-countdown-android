@@ -1,0 +1,110 @@
+name: Upload
+
+# develop への push で、署名した AAB を作って Google Play の内部テストに上げる。
+# release/** は、その版に入れる機能をそろえていく途中のブランチなので、push では上げない。
+# release/** や作業ブランチを内部テストで確かめたいときは、手動実行（workflow_dispatch）でそのブランチを選ぶ。
+on:
+  push:
+    branches:
+      - develop
+    # ドキュメントと GitHub Actions のファイル（ワークフロー・スクリプト・Dependabot の設定）だけの変更では
+    # アプリは変わらないので、上げない（ドキュメントの条件は build.yml と同じ。build.yml はワークフローの変更でも動かす）。
+    # このワークフローやスクリプトを直したときは、手動実行で確かめる
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# アップロードの途中で取り消すと Play 側の編集が中途半端に残るため、実行中のものは最後まで走らせる。
+# versionCode は Play にある一番大きい番号 + 1 で決めるので、ブランチを問わず 1 本ずつ走らせる
+# （続けてマージした develop の 2 回や、develop と手動実行が同時に走ると同じ番号を選び、後に上げたほうが断られる）。
+# 待っている実行は既定では新しい実行に取り消されるので、queue: max で順に待たせる（手動実行が develop の実行に取り消されないように）
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+  queue: max
+
+# 外部のアクションは tag ではなくコミット SHA で固定する（tag は付け替えられる）。
+# 更新は .github/dependabot.yml が SHA とコメントの版をそろえて PR にする
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PACKAGE_NAME: jp.shilokuma.oshicon
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Gradle デーモンは gradle/gradle-daemon-jvm.properties の toolchain（25）で動くので、同じ版を入れておく
+      - name: Set up JDK
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # gradle/gradle-wrapper.jar のチェックサム検証も、この action が既定で行う
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+
+      # 鍵はリポジトリ配下ではなく RUNNER_TEMP に置く。Secrets はシェル展開ではなく env 経由で渡す
+      - name: Create upload keystore
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          keystore_path="$RUNNER_TEMP/upload.jks"
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+          echo "OSHIKATSU_UPLOAD_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
+
+      # versionCode は Play にある AAB の一番大きい番号 + 1 にする。番号は API が返すアプリの今の AAB の一覧
+      # （edits.bundles.list）から読むので、Play Console から手で上げた後でも続きの番号になる。
+      # Re-run でも Play を読み直すので、番号が使われた後でも次の番号になる。
+      # Play に上げない間（ENABLE_DELIVERY=false。アプリに AAB が無く API を使えない）は読まず、手元のビルドと同じ番号で作る
+      - name: Decide version code
+        if: vars.ENABLE_DELIVERY != 'false'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          version_code="$(.github/scripts/next-play-version-code.sh "$PACKAGE_NAME")"
+          echo "versionCode: $version_code"
+          echo "OSHIKATSU_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+
+      - name: Bundle release
+        env:
+          OSHIKATSU_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          OSHIKATSU_UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          OSHIKATSU_UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew :app:bundleRelease
+
+      # 作った AAB（R8 の mapping を含む）の控えとして、成果物に保存する（リポジトリの設定で 90 日残る）。
+      # 名前には versionCode を付ける。Play に上げない間は番号を決めないので local にする
+      - name: Upload AAB to GitHub
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-release-${{ env.OSHIKATSU_VERSION_CODE || 'local' }}
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      # Play Developer API はアプリに AAB が 1 つも無いと使えないため、最初の 1 回は Play Console から手で上げる。
+      # それまではリポジトリ変数 ENABLE_DELIVERY=false で、この段だけを飛ばす
+      # （iOS 版はジョブごと飛ばし、署名は手動実行の Archive で確かめる。こちらには Archive にあたるものが無いので、
+      # false の間も署名した AAB を作るところまでは行う）。
+      # 内部テストのトラック名は API では qa（https://developers.google.com/android-publisher/tracks）。
+      # R8 の mapping は AGP が AAB に入れ、Play がそこから取り出すので、別には上げない
+      # （https://developer.android.com/topic/performance/app-optimization/troubleshoot-the-optimization）
+      - name: Upload to Google Play
+        if: vars.ENABLE_DELIVERY != 'false'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: ${{ env.PACKAGE_NAME }}
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          tracks: qa
+          status: completed

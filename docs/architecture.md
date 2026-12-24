@@ -99,7 +99,7 @@ feature/*        ←  app
 | plugin | 中身 | 使うモジュール |
 |---|---|---|
 | `oshikatsu.common` | Kotlin のモジュールなら種類を問わず共通の設定（JVM 17、ktlint、JUnit） | domain、data:definition（JVM）が直接使う。他は library / application を通して受け取る |
-| `oshikatsu.application` | common + `com.android.application`、SDK、applicationId、versionCode、Compose | app |
+| `oshikatsu.application` | common + `com.android.application`、SDK、applicationId、versionCode・versionName、release の署名、Compose | app |
 | `oshikatsu.library` | common + `com.android.library`、SDK、テストランナー | ui, data:impl, local, navigation |
 | `oshikatsu.hilt` | Hilt プラグイン、KSP、`hilt-android`、`hilt-compiler` | app, data:impl, local |
 | `oshikatsu.feature` | library + hilt + Compose と、どの feature も持つ依存 | feature × 7 |
@@ -385,3 +385,40 @@ feature/widget/src/main/kotlin/jp/shilokuma/oshicon/feature/widget/
   予約の記録の置き換え方（`RecordReplacementTest`）、当日のカウントダウンの枠の置き方（`CountdownSlotsTest`）、
   システムから届くきっかけとマニフェストの登録が同じか（`ReminderSystemActionsTest`）、保存の直後に許可を求めるか（app の `MainViewModelTest`）を JVM で確かめる。
   AlarmManager への予約と通知を出すところはテストしない（判断は純粋な関数に切り出してテストする）
+
+---
+
+## CI（GitHub Actions）
+
+| ワークフロー | 動くとき | すること |
+|---|---|---|
+| Build（`build.yml`） | すべてのブランチへの push、Fork からの PR | `assembleDebug`・`ktlintCheck`・`lintDebug` と、並列で `test` |
+| Upload（`upload.yml`） | `develop` への push、手動実行（`release/**` は版に入れる機能をそろえる途中なので、push では上げない） | 署名した AAB（`bundleRelease`）を作って成果物に保存し、Google Play の内部テストに上げる |
+
+どちらもドキュメントだけの変更（`docs/**`・`*.md`）では動かない。
+Upload は、GitHub Actions のファイル（`.github/**`）だけの変更でも動かない。アプリは変わらず、上げると versionCode を 1 つ使うため。
+ワークフローやスクリプトを直したときは、手動実行で確かめる
+
+### Upload
+
+- versionCode は、Play にある AAB の一番大きい番号 + 1 を環境変数 `OSHIKATSU_VERSION_CODE` で渡す（`.github/scripts/next-play-version-code.sh`）。
+  サービスアカウントの鍵で署名した JWT をアクセストークンに替え、編集を作って AAB の一覧（`edits.bundles.list`）を読み、編集を消す。
+  Play Console から手で上げた後でも、続きの番号で上がる。Re-run でも読み直すので、次の番号になる
+- 渡さない手元のビルドは `ApplicationConventionPlugin` の `LOCAL_VERSION_CODE`。手で Play Console に上げるときは、Play にある一番大きい番号より大きくする。
+  versionName は `ApplicationConventionPlugin` に書き、上げるときに手で変える
+- 同時に走ると同じ番号を選んで後のほうが断られるので、ブランチを問わず 1 本ずつ走らせる（`concurrency` の group をワークフロー全体にし、
+  待っている実行が新しい実行に取り消されないよう `queue: max` で順に待たせる）
+- 作った AAB は、控えとして成果物に保存する（リポジトリの設定で 90 日残る）
+- release の署名はアップロード鍵で行う。鍵とパスワードは環境変数（`OSHIKATSU_UPLOAD_KEYSTORE_PATH` など）で渡す。
+  渡さないと release は署名しない。鍵のファイルを渡して残りが欠けていたら、署名しない AAB を作らずにビルドを止める
+- Play へのアップロードは `r0adkll/upload-google-play`。内部テストのトラック名は API では `qa`
+- R8 の mapping は AGP が AAB に入れ（`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`）、Play がそこから取り出すので、別には上げない
+- Play Developer API はアプリに AAB が 1 つも無いと使えないため、最初の 1 回は、手元でビルドしてアップロード鍵で署名した AAB を Play Console から手で上げる。
+  それまではリポジトリ変数 `ENABLE_DELIVERY=false` にして、versionCode を Play から読む段と Play に上げる段を飛ばす（versionCode は手元のビルドと同じ）。
+  iOS 版はこの変数でジョブごと飛ばし、署名は手動実行の Archive で確かめる。こちらには Archive にあたるものが無いので、`false` の間も署名した AAB の作成と保存までは行う
+
+| Secrets | 中身 |
+|---|---|
+| `UPLOAD_KEYSTORE_BASE64` | アップロード鍵の keystore を base64 にしたもの |
+| `UPLOAD_KEYSTORE_PASSWORD` / `UPLOAD_KEY_ALIAS` / `UPLOAD_KEY_PASSWORD` | keystore のパスワード、鍵の別名、鍵のパスワード |
+| `PLAY_SERVICE_ACCOUNT_JSON` | サービスアカウントの鍵（JSON）。versionCode を読むのと、Play に上げるのに使う。Play Console の「ユーザーと権限」で「テストトラックへのアプリのリリース」（英語版のヘルプでは Release apps to testing tracks）の権限を付ける |
